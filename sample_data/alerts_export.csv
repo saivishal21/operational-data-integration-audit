@@ -1,0 +1,5 @@
+first_seen,last_seen,environment,alert_type,severity_label,summary,occurrences,host,owner_email,check_name,notes
+2026-12-14T03:00:00Z,2026-12-14T09:30:00Z,production,data_quality,high,Customer dimension duplicate keys detected,5,warehouse-01,data-team@example.com,dim_customer_uniqueness,"1,284 duplicate customer keys after nightly load; contact jane.doe@example.com"
+2026-12-14T04:12:00Z,2026-12-14T04:40:00Z,production,compliance,medium,Audit log retention below policy threshold,1,warehouse-01,compliance@example.com,audit_retention_check,Retention at 74 days vs 90-day policy
+2026-12-13T22:05:00Z,2026-12-14T01:15:00Z,staging,capacity,low,Build agent queue depth growing,18,ci-runner-03,platform@example.com,ci_queue_depth,Queue depth peaked at 42 jobs
+2026-12-14T08:00:00Z,2026-12-14T08:05:00Z,production,availability,unknown-severity,Synthetic check flapping,4,monitor-02,sre@example.com,synthetic_login,Severity label not recognized by exporter
