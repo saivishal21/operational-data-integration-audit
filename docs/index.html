@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operational Data Integration &amp; Audit Workflow — Saivishal Apuru</title>
+<meta name="description" content="Multi-source operational data workflow that collects, normalizes, validates, redacts, persists, and synchronizes findings to Jira with a full audit trail. By Saivishal Apuru.">
+<style>
+  :root{
+    --bg:#0f172a; --bg2:#111c33; --card:#ffffff; --ink:#1e293b; --muted:#64748b;
+    --accent:#2563eb; --accent2:#0ea5e9; --ok:#16a34a; --warn:#d97706; --bad:#dc2626;
+    --line:#e2e8f0; --chip:#eff6ff; --code-bg:#0b1220; --code-ink:#dbeafe;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#f8fafc;line-height:1.6}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .hero{background:linear-gradient(135deg,var(--bg) 0%,var(--bg2) 60%,#1e3a5f 100%);color:#fff;padding:56px 20px 48px}
+  .wrap{max-width:980px;margin:0 auto;padding:0 20px}
+  .hero .wrap{padding:0}
+  .eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:.78rem;color:#93c5fd;font-weight:700;margin:0 0 10px}
+  h1{font-size:2.15rem;line-height:1.2;margin:0 0 12px}
+  .tagline{font-size:1.08rem;color:#cbd5e1;max-width:760px;margin:0 0 8px}
+  .author{color:#e2e8f0;margin:0 0 22px}
+  .author strong{color:#fff}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px}
+  .badge{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#e0f2fe;
+         padding:4px 12px;border-radius:999px;font-size:.82rem;font-weight:600}
+  .cta{display:flex;flex-wrap:wrap;gap:12px}
+  .btn{display:inline-block;padding:10px 20px;border-radius:8px;font-weight:600;font-size:.95rem}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:#1d4ed8;text-decoration:none}
+  .btn-ghost{border:1px solid rgba(255,255,255,.4);color:#fff}
+  .btn-ghost:hover{background:rgba(255,255,255,.1);text-decoration:none}
+  main{padding:40px 0 24px}
+  section{margin:0 0 40px}
+  h2{font-size:1.45rem;margin:0 0 14px;padding-bottom:8px;border-bottom:3px solid var(--accent);display:inline-block}
+  h3{font-size:1.05rem;margin:22px 0 8px}
+  p{margin:0 0 14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;
+        box-shadow:0 1px 3px rgba(15,23,42,.06)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+  .grid .card{padding:18px}
+  .grid h3{margin-top:0;color:var(--accent)}
+  .grid p{margin:0;font-size:.95rem;color:#334155}
+  /* architecture flow */
+  .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;margin:18px 0 6px}
+  .step{flex:1 1 120px;background:var(--chip);border:1.5px solid #bfdbfe;border-radius:10px;
+        padding:12px 10px;text-align:center}
+  .step .t{font-weight:700;color:#1e40af;font-size:.95rem}
+  .step .d{font-size:.78rem;color:var(--muted);margin-top:3px;line-height:1.4}
+  .arrow{align-self:center;padding:0 6px;color:var(--accent);font-weight:700;font-size:1.1rem}
+  .audit-bar{margin-top:12px;background:#fffbeb;border:1.5px dashed #f59e0b;border-radius:10px;
+             padding:10px 14px;text-align:center;font-size:.9rem;color:#92400e}
+  .audit-bar strong{color:#78350f}
+  /* stats */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin:16px 0}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 12px;text-align:center}
+  .stat .n{font-size:1.9rem;font-weight:800;color:var(--accent);line-height:1.1}
+  .stat .n.ok{color:var(--ok)} .stat .n.warn{color:var(--warn)}
+  .stat .l{font-size:.8rem;color:var(--muted);margin-top:4px;line-height:1.35}
+  table{width:100%;border-collapse:collapse;font-size:.9rem;background:var(--card)}
+  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+  th{background:#f1f5f9;text-align:left;padding:10px 12px;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:#475569}
+  td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:top}
+  tr:hover td{background:#f8fafc}
+  .pri{display:inline-block;padding:1px 9px;border-radius:999px;font-weight:700;font-size:.78rem;color:#fff}
+  .p1{background:var(--bad)} .p2{background:var(--warn)} .p3{background:#ca8a04} .p4{background:#64748b}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85em}
+  pre{background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:16px 18px;
+      overflow-x:auto;font-size:.86rem;line-height:1.55;margin:12px 0}
+  pre .c{color:#7dd3fc}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  p code,li code{background:#eef2ff;color:#3730a3;padding:1px 6px;border-radius:5px;font-size:.88em}
+  ul{margin:0 0 14px;padding-left:22px}
+  li{margin-bottom:7px}
+  .redact{background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:14px 18px;font-size:.92rem}
+  .redact .mono{color:#7f1d1d}
+  .callout{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:14px 18px}
+  .callout strong{color:#166534}
+  footer{border-top:1px solid var(--line);padding:26px 20px 40px;color:var(--muted);font-size:.9rem;text-align:center}
+  @media (max-width:640px){
+    h1{font-size:1.6rem}
+    .hero{padding:40px 20px 36px}
+    .arrow{transform:rotate(90deg);padding:2px 0;width:100%;text-align:center}
+    .step{flex:1 1 100%}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Portfolio Project</p>
+    <h1>Operational Data Integration &amp; Audit Workflow</h1>
+    <p class="tagline">A multi-source operational data workflow that collects, normalizes, validates,
+      redacts, persists, and synchronizes findings to Jira — with an audit trail tracking every
+      integration attempt, failure, retry, and downstream record.</p>
+    <p class="author">by <strong>Saivishal Apuru</strong> · Data Analyst / Data Engineer</p>
+    <div class="badges">
+      <span class="badge">Python</span>
+      <span class="badge">SQL</span>
+      <span class="badge">SQLite</span>
+      <span class="badge">REST APIs</span>
+      <span class="badge">Jira</span>
+      <span class="badge">Data Governance</span>
+    </div>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://github.com/Saivishal21/operational-data-integration-audit">View the code on GitHub</a>
+      <a class="btn btn-ghost" href="https://saivishal21.github.io/">Full portfolio</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section>
+    <h2>The problem</h2>
+    <p>Operational findings — application log errors, monitoring alerts, incident records — arrive
+      from multiple systems in different shapes. Teams copy them into ticketing tools by hand, which
+      is slow, duplicates issues on every re-run, leaks secrets embedded in log text into tickets,
+      and leaves no record of what was processed, what failed, or why.</p>
+    <p>This workflow automates that path end to end. Heterogeneous sources are normalized onto one
+      canonical schema, validated, scrubbed of sensitive data, scored for priority, persisted with
+      a complete audit trail, and synchronized to Jira with retry-safe, duplicate-proof processing.
+      Re-running the pipeline is always safe: it merges known findings instead of recreating them.</p>
+  </section>
+
+  <section>
+    <h2>Architecture</h2>
+    <div class="card">
+      <div class="flow">
+        <div class="step"><div class="t">Collect</div><div class="d">JSON log export<br>CSV alert export<br>Incident API</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="t">Normalize</div><div class="d">One canonical schema; severity / environment aliases mapped</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="t">Validate</div><div class="d">Data-quality checks; bad records rejected &amp; isolated</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="t">Redact</div><div class="d">Emails, IPs, tokens, API keys scrubbed before storage</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="t">Persist</div><div class="d">SQLite findings + priority scoring (P1–P4)</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="t">Sync</div><div class="d">Jira Cloud REST v3, dedupe check, backoff retries</div></div>
+      </div>
+      <div class="audit-bar"><strong>Append-only audit trail</strong> — every ingest, validate, persist, and sync
+        attempt is recorded with its outcome, failure reason, retry state, and linked Jira issue.</div>
+    </div>
+    <p style="margin-top:14px">Pure Python 3.10+ standard library — no dependencies. The Jira client builds
+      genuine REST v3 requests; a built-in mock with simulated transient failures lets the whole
+      workflow run offline.</p>
+  </section>
+
+  <section>
+    <h2>Key design points</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Idempotency keys</h3>
+        <p>Each finding is keyed by a SHA-256 hash over only the fields that identify the same
+          underlying issue (source, environment, category, title) — never volatile data like counts
+          or timestamps. Re-ingesting merges occurrence counts and widens the seen-window instead
+          of inserting a duplicate row.</p>
+      </div>
+      <div class="card">
+        <h3>Retry-safe sync</h3>
+        <p>Transient failures (HTTP 429/5xx, network errors) retry up to 4 attempts with exponential
+          backoff (0.5s → 1s → 2s, capped at 30s). Each Jira issue carries a dedupe label; before
+          creating, sync searches for it — so even a crash after creation links the existing issue
+          instead of duplicating it.</p>
+      </div>
+      <div class="card">
+        <h3>Failure isolation</h3>
+        <p>Records, sources, and findings are processed independently. One malformed record or one
+          permanently failing issue never blocks the rest — it is audited with its exact failure
+          reason and the run continues.</p>
+      </div>
+      <div class="card">
+        <h3>Sensitive-data redaction</h3>
+        <p>Emails, phone numbers, IPs, JWTs, bearer tokens, API keys, and <code>key=value</code>
+          secrets are scrubbed during normalization — before persistence — so they never reach the
+          database or a Jira ticket.</p>
+      </div>
+      <div class="card">
+        <h3>Append-only audit</h3>
+        <p>Every step writes to an <code>audit_events</code> table: run, stage, attempt, outcome,
+          detail, and downstream issue key. Any finding can be traced from raw source record to
+          Jira issue — or to the exact failure that stopped it.</p>
+      </div>
+      <div class="card">
+        <h3>Priority scoring</h3>
+        <p>Findings are scored from severity weight × category multiplier × environment multiplier ×
+          occurrence factor, then bucketed P1–P4 and mapped to Jira priorities
+          (P1 → Highest … P4 → Low), so the loudest real problems surface first.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Demo results</h2>
+    <p>Actual output from <code>python3 -m audit_workflow demo</code>. The sample data deliberately
+      includes one malformed record per source, secrets embedded in free text, a duplicate finding,
+      and a mock Jira whose first create attempt per issue fails with a simulated HTTP 503.</p>
+
+    <div class="stats">
+      <div class="stat"><div class="n">13</div><div class="l">records received from 3 sources</div></div>
+      <div class="stat"><div class="n ok">9</div><div class="l">new findings persisted &amp; synced</div></div>
+      <div class="stat"><div class="n warn">3</div><div class="l">rejected by validation (audited, isolated)</div></div>
+      <div class="stat"><div class="n">9</div><div class="l">retries after transient 503 failures</div></div>
+      <div class="stat"><div class="n ok">0</div><div class="l">duplicates created on full re-run</div></div>
+      <div class="stat"><div class="n">90</div><div class="l">audit events recorded</div></div>
+    </div>
+
+    <pre>Ingest: 13 received, 9 new, 1 duplicate(s) merged, 3 rejected by validation (audited, isolated)
+Sync pass 1: 9 created, 0 linked existing, 0 failed, 9 retries after transient failures
+Re-run: 0 new findings, 10 duplicates merged; sync created 0 new downstream issues
+        (idempotent -- no duplicates)</pre>
+
+    <h3>Findings after sync, by priority score</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Priority</th><th>Score</th><th>Severity</th><th>Source</th><th>Count</th><th>Jira</th><th>Title</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pri p1">P1</span></td><td>360.0</td><td>critical</td><td class="mono">json_log</td><td>824</td><td class="mono">OPS-101</td><td>Repeated failed admin logins from single source</td></tr>
+          <tr><td><span class="pri p1">P1</span></td><td>184.95</td><td>high</td><td class="mono">mock_api</td><td>74</td><td class="mono">OPS-102</td><td>Checkout API elevated 5xx rate</td></tr>
+          <tr><td><span class="pri p2">P2</span></td><td>147.15</td><td>high</td><td class="mono">json_log</td><td>46</td><td class="mono">OPS-103</td><td>Database connection pool exhausted</td></tr>
+          <tr><td><span class="pri p2">P2</span></td><td>122.85</td><td>high</td><td class="mono">csv_export</td><td>10</td><td class="mono">OPS-104</td><td>Customer dimension duplicate keys detected</td></tr>
+          <tr><td><span class="pri p3">P3</span></td><td>63.63</td><td>medium</td><td class="mono">csv_export</td><td>2</td><td class="mono">OPS-105</td><td>Audit log retention below policy threshold</td></tr>
+          <tr><td><span class="pri p4">P4</span></td><td>34.98</td><td>medium</td><td class="mono">json_log</td><td>12</td><td class="mono">OPS-106</td><td>p95 latency above 800ms</td></tr>
+          <tr><td><span class="pri p4">P4</span></td><td>20.09</td><td>low</td><td class="mono">mock_api</td><td>6</td><td class="mono">OPS-107</td><td>Nightly ETL row-count drift above threshold</td></tr>
+          <tr><td><span class="pri p4">P4</span></td><td>11.8</td><td>low</td><td class="mono">csv_export</td><td>36</td><td class="mono">OPS-108</td><td>Build agent queue depth growing</td></tr>
+          <tr><td><span class="pri p4">P4</span></td><td>11.2</td><td>low</td><td class="mono">mock_api</td><td>24</td><td class="mono">OPS-109</td><td>Staging disk usage above 85%</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Audit trail</h3>
+    <p>90 audit events across the demo run — by stage: ingest 26, validate 26, persist 20, sync 18;
+      by outcome: 64 success, 11 duplicate, 9 retry scheduled, 6 failure. Final state:
+      9 findings, 9 synced, 0 failed, 0 pending.</p>
+
+    <h3>Redaction, as stored</h3>
+    <p>Secrets embedded in the sample log text were scrubbed before persistence. This is the text
+      exactly as stored in the database:</p>
+    <div class="redact mono">
+      OPS-101: 412 failures in 10m from [REDACTED:ip_address] against admin account…<br>
+      OPS-102: Upstream timeouts from [REDACTED:ip_address]; on-call paged at [REDACTED:email]. Debug header Authorization: B…<br>
+      OPS-103: Pool waiters &gt; 50 for 5m; primary at [REDACTED:ip_address], DBA paged: [REDACTED:email], [REDACTED:phone]…<br>
+      OPS-104: 1,284 duplicate customer keys after nightly load; contact [REDACTED:email]…<br>
+      OPS-107: orders_fact drift 2.1% vs source; [REDACTED:secret] seen in job log…
+    </div>
+
+    <div class="callout" style="margin-top:16px">
+      <strong>Test suite:</strong> 35 unit tests — redaction patterns, normalization and validation
+      rejection per source, idempotency-key stability, dedupe/merge, backoff schedule, transient-retry
+      success, second-sync no-duplicates, crash-recovery linking, permanent-failure isolation, and an
+      end-to-end run-twice check. All 35 pass.
+    </div>
+  </section>
+
+  <section>
+    <h2>Run it locally</h2>
+    <p>No dependencies — just Python 3.10+.</p>
+    <pre><span class="c"># Offline end-to-end demo (mock Jira with simulated transient failures)</span>
+python3 -m audit_workflow demo
+
+<span class="c"># Ingest the sample sources into SQLite and sync (mock Jira by default)</span>
+python3 -m audit_workflow run --db operational_audit.db
+
+<span class="c"># Inspect findings + audit summary</span>
+python3 -m audit_workflow summary --db operational_audit.db
+
+<span class="c"># Tests</span>
+python3 -m unittest discover -s tests -v</pre>
+
+    <h3>Point it at real Jira</h3>
+    <p>The mock is the default so everything runs offline. For Jira Cloud, set four environment
+      variables (create the API token at id.atlassian.com → API tokens) and pass
+      <code>--jira real</code>:</p>
+    <pre>export JIRA_BASE_URL="https://your-domain.atlassian.net"
+export JIRA_EMAIL="you@example.com"
+export JIRA_API_TOKEN="…"          <span class="c"># your Atlassian API token</span>
+export JIRA_PROJECT_KEY="OPS"
+python3 -m audit_workflow run --db operational_audit.db --jira real</pre>
+    <p>The real client searches <code>GET /rest/api/3/search</code> with the dedupe-label JQL before
+      creating, then posts to <code>POST /rest/api/3/issue</code> with an Atlassian Document Format
+      description, mapped priority, and source/environment/category labels. HTTP 429/5xx and network
+      errors are retried; other 4xx responses fail permanently and are audited.</p>
+  </section>
+
+  <section>
+    <h2>Links</h2>
+    <ul>
+      <li>Source code: <a href="https://github.com/Saivishal21/operational-data-integration-audit">github.com/Saivishal21/operational-data-integration-audit</a></li>
+      <li>Portfolio: <a href="https://saivishal21.github.io/">saivishal21.github.io</a></li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  Operational Data Integration &amp; Audit Workflow · Saivishal Apuru · MIT License<br>
+  All demo numbers on this page are from an actual run of the project.
+</footer>
+
+</body>
+</html>
